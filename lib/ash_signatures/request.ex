@@ -95,7 +95,9 @@ defmodule AshSignatures.Request do
   before the package recorded it): they view again too.
 
   Call `view` before reading the versions to show. A signature landing in between then makes
-  the signer view again; it never records a version they were not shown.
+  the signer view again; it never records a version they were not shown. The refusal is an
+  `AshSignatures.Errors.ViewAgain` (inside `Ash.Error.Invalid`), with a `reason` a host
+  matches on.
 
   ## Signed copies
 

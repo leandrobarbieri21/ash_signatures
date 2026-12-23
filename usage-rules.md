@@ -71,7 +71,10 @@ stamp does it), seals, timestamps, hosted providers.
     signature was stamped in after this signer looked. Show the documents again and call `view` again; the signature
     is then over what the signer was last shown (`shown_sha256`), and the stamp goes on that exact version. With
     sequential routing the documents do not change under a signer, so the refusal comes only for a signer whose last
-    view has no `viewed_sha256` (one who viewed before the package recorded it, with either routing).
+    view has no `viewed_sha256` (one who viewed before the package recorded it, with either routing). Recognise the
+    refusal by its error, not its text: `sign` returns `Ash.Error.Invalid` whose `errors` hold an
+    `%AshSignatures.Errors.ViewAgain{reason: reason, signer_id: id}`, `reason` being `:documents_changed` or
+    `:view_not_recorded`.
 17. A request's `message` is optional text to its signers, set at `draft` or with `set_message` while it is a draft,
     at most `message_max_length` characters (2000 unless you set it in `signature_request`; validate a shorter limit
     on your own resource if you need one). Put it in your invitation; a provider reads it as

@@ -12,6 +12,7 @@ defmodule AshSignatures.ParallelTest do
 
   import AshSignatures.Test.Fixtures
 
+  alias AshSignatures.Errors.ViewAgain
   alias AshSignatures.Test.Domain
 
   defp request(id), do: Domain.get_request!(id, authorize?: false)
@@ -188,6 +189,10 @@ defmodule AshSignatures.ParallelTest do
       assert {:error, error} =
                Domain.sign(patient_viewed, %{signed_name: "SYNTHETIC Pat"}, authorize?: false)
 
+      assert %Ash.Error.Invalid{errors: [%ViewAgain{reason: :documents_changed} = refusal]} =
+               error
+
+      assert refusal.signer_id == patient.id
       assert Exception.message(error) =~ "view them again"
       assert signer(patient.id).status == :viewed
       assert request(request.id).status == :partially_signed
@@ -229,6 +234,11 @@ defmodule AshSignatures.ParallelTest do
         ])
 
         assert {:error, error} = Domain.sign(signer(patient.id), authorize?: false)
+
+        assert %Ash.Error.Invalid{errors: [%ViewAgain{reason: :view_not_recorded} = refusal]} =
+                 error
+
+        assert refusal.signer_id == patient.id
         assert Exception.message(error) =~ "must view the documents again"
         refute Exception.message(error) =~ "stamped in"
 

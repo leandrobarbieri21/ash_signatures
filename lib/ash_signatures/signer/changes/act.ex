@@ -154,14 +154,10 @@ defmodule AshSignatures.Signer.Changes.Act do
 
           # Viewed before `viewed_sha256` was recorded: what they were shown is not known.
           nil ->
-            invalid(changeset, "the signer must view the documents again before signing")
+            view_again(changeset, :view_not_recorded)
 
           _ ->
-            invalid(
-              changeset,
-              "the documents changed since the signer viewed them (another signature was " <>
-                "stamped in): the signer must view them again before signing"
-            )
+            view_again(changeset, :documents_changed)
         end
 
       true ->
@@ -315,6 +311,13 @@ defmodule AshSignatures.Signer.Changes.Act do
 
   defp stamp(changeset, attribute),
     do: Ash.Changeset.force_change_attribute(changeset, attribute, Internal.now())
+
+  defp view_again(changeset, reason),
+    do:
+      Ash.Changeset.add_error(
+        changeset,
+        AshSignatures.Errors.ViewAgain.exception(reason: reason, signer_id: changeset.data.id)
+      )
 
   defp invalid(changeset, message),
     do:

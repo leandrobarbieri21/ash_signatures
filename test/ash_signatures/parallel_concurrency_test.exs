@@ -139,7 +139,12 @@ defmodule AshSignatures.ParallelConcurrencyTest do
 
       assert Enum.count(results, &match?({:ok, _}, &1)) == 1
       assert {:error, error} = Enum.find(results, &match?({:error, _}, &1))
-      assert Exception.message(error) =~ "view them again"
+
+      assert %Ash.Error.Invalid{
+               errors: [%AshSignatures.Errors.ViewAgain{reason: :documents_changed}]
+             } =
+               error
+
       assert Domain.get_request!(request.id, authorize?: false).status == :partially_signed
 
       [waiting] = Enum.filter(signers, &(signer(&1.id).status == :viewed))
