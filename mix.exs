@@ -8,10 +8,8 @@ defmodule AshSignatures.MixProject do
   @source_url "https://github.com/lukegalea/ash_signatures"
 
   @description """
-  Signature requests for Ash Framework hosts: Spark fragments for a request over hashed
-  document versions, its signers, their events and one completion record, with providers
-  behind one asynchronous behaviour. The host supplies the base resource, data layer,
-  relationships, tenancy, policies and every decision.
+  Signature requests for Ash: ask people to sign or acknowledge exact document versions,
+  in order, and keep an append-only record of who signed what.
   """
 
   def project do

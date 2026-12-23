@@ -1,0 +1,77 @@
+{
+  "status": {
+    "stage": "early",
+    "note": "Version 0.1.0, git only, nothing tagged."
+  },
+  "spectrum": {
+    "rung": "open",
+    "note": "A person signs; no model takes part. The package records the act through declared states and append-only events."
+  },
+  "links": {
+    "domain_map": "https://github.com/lukegalea/ash_enterprise/blob/main/docs/DOMAIN-MAP.md",
+    "spectrum": "https://github.com/lukegalea/ash_enterprise/blob/main/docs/manifesto/08-models-observe-declarations-decide.md#the-spectrum"
+  },
+  "works_with": [
+    {
+      "package": "ash_state_machine",
+      "enables": "The request and each signer move only through declared states.",
+      "evidence": "lib/ash_signatures/request.ex"
+    },
+    {
+      "package": "ash_cloak",
+      "enables": "A host can encrypt the signer's personal fields, and each event's hash still covers them.",
+      "evidence": "lib/ash_signatures/signer_event/hash.ex"
+    }
+  ],
+  "surfaces": [
+    {
+      "name": "`AshSignatures.Request`",
+      "kind": "fragment: the request and its states",
+      "evidence": "lib/ash_signatures/request.ex"
+    },
+    {
+      "name": "`AshSignatures.RequestDocument`",
+      "kind": "fragment: one document version signers are shown",
+      "evidence": "lib/ash_signatures/request_document.ex"
+    },
+    {
+      "name": "`AshSignatures.Signer`",
+      "kind": "fragment: one person, in order",
+      "evidence": "lib/ash_signatures/signer.ex"
+    },
+    {
+      "name": "`AshSignatures.SignerEvent`",
+      "kind": "fragment: append-only, hashed events",
+      "evidence": "lib/ash_signatures/signer_event.ex"
+    },
+    {
+      "name": "`AshSignatures.Completion`",
+      "kind": "fragment: the completion record and `record_hash`",
+      "evidence": "lib/ash_signatures/completion.ex"
+    },
+    {
+      "name": "`AshSignatures.Provider`",
+      "kind": "behaviour for whoever runs the signing",
+      "evidence": "lib/ash_signatures/provider.ex"
+    },
+    {
+      "name": "`Providers.InPlatform`, `Providers.Upload`",
+      "kind": "providers: your own screen, or an uploaded paper copy; neither makes a network call",
+      "evidence": "lib/ash_signatures/providers/upload.ex"
+    },
+    {
+      "name": "`AshSignatures.Stamp`",
+      "kind": "optional behaviour: your code puts each signature into the documents",
+      "evidence": "lib/ash_signatures/stamp.ex"
+    }
+  ],
+  "example": "test/ash_signatures/in_platform_test.exs",
+  "limits": [
+    "A simple electronic signature only: no cryptographic seals, trusted timestamps or hosted e-signature providers.",
+    "It does not draw into a PDF. Your `AshSignatures.Stamp` does, if you want that.",
+    "Signers act one at a time, in order. There is no parallel routing.",
+    "No signer account model: how a signer is identified is yours.",
+    "It schedules nothing. You run `expire` and reminders from your own triggers, and send the messages.",
+    "The fragments contain no policies. You supply data layer, tenancy, policies, consent wording and retention."
+  ]
+}

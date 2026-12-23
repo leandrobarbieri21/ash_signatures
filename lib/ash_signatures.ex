@@ -57,7 +57,7 @@ defmodule AshSignatures do
 
   @doc """
   The actions of a fragment that the package calls itself, as the consequence of an act the
-  host authorized, with `authorize?: false` (rule 10 of the usage rules).
+  host authorized, with `authorize?: false` (rule 13 of the usage rules).
 
   A host never needs a grant for them. Its policies can admit them for its own background
   actors only, so that a person holding writes on the resource cannot, for example, move a
