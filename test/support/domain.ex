@@ -26,6 +26,8 @@ defmodule AshSignatures.Test.Domain do
       define :expire_request, action: :expire
     end
 
+    resource AshSignatures.Test.SealedRequest
+
     resource AshSignatures.Test.RequestDocument do
       define :add_document, action: :add
       define :list_documents, action: :read

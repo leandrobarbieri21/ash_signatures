@@ -214,6 +214,34 @@ defmodule AshSignatures.ParallelTest do
                |> Base.encode16(case: :lower)
     end
 
+    test "a signer who viewed before viewed_sha256 was recorded views again, with either routing" do
+      for routing <- [:sequential, :parallel] do
+        %{request: request, signers: [patient | _]} = sent(routing: routing)
+
+        viewed =
+          signer(patient.id)
+          |> Domain.view!(authorize?: false)
+          |> Domain.consent!(authorize?: false)
+
+        # As a row viewed before the package recorded the hash: in flight at the upgrade.
+        Repo.query!("UPDATE signature_signers SET viewed_sha256 = NULL WHERE id = $1", [
+          Ecto.UUID.dump!(patient.id)
+        ])
+
+        assert {:error, error} = Domain.sign(signer(patient.id), authorize?: false)
+        assert Exception.message(error) =~ "must view the documents again"
+        refute Exception.message(error) =~ "stamped in"
+
+        assert %{status: :signed} =
+                 patient.id
+                 |> signer()
+                 |> Domain.view!(authorize?: false)
+                 |> Domain.sign!(authorize?: false)
+
+        assert viewed.request_id == request.id
+      end
+    end
+
     test "the version stamped part way through is still never a signed copy" do
       subject = subject()
 

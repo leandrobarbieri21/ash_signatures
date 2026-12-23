@@ -41,22 +41,30 @@ defmodule AshSignatures.Internal do
   end
 
   # The request, read with its row locked for the rest of the transaction when the data layer
-  # can lock (`{:lock, :for_update}`), so acts that move a request on are taken one at a time.
-  # Without that capability it is a plain read: only a sequential request, which has one
-  # signer acting at a time, can be sent on such a data layer.
+  # can lock, so acts that move a request on are taken one at a time. Without that capability
+  # it is a plain read: only a sequential request, which has one signer acting at a time, can
+  # be sent on such a data layer.
+  #
+  # The lock is `FOR NO KEY UPDATE`, not `FOR UPDATE`: no act changes the request's key, and a
+  # host with a foreign key to the request (from its signer events, say) takes `FOR KEY SHARE`
+  # on the request row each time it inserts one. `FOR UPDATE` blocks that, so a signer's view
+  # racing another signer's decline deadlocked; `FOR NO KEY UPDATE` does not block it.
+  @request_lock "FOR NO KEY UPDATE"
+
   def lock_request(request_resource, id, opts) do
     query =
       request_resource
       |> Ash.Query.for_read(:read, %{}, opts)
       |> Ash.Query.filter(id == ^id)
 
-    query = if can_lock?(request_resource), do: Ash.Query.lock(query, :for_update), else: query
+    query =
+      if can_lock?(request_resource), do: Ash.Query.lock(query, @request_lock), else: query
 
     Ash.read_one!(query)
   end
 
   def can_lock?(request_resource),
-    do: Ash.DataLayer.data_layer_can?(request_resource, {:lock, :for_update})
+    do: Ash.DataLayer.data_layer_can?(request_resource, {:lock, @request_lock})
 
   # One hash for the documents as they stand: each one's last stamped version, or its source.
   def standing_sha256(request_resource, request_id, opts) do

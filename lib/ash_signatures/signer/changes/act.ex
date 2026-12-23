@@ -48,11 +48,21 @@ defmodule AshSignatures.Signer.Changes.Act do
     signer = changeset.data
 
     changeset
-    |> Ash.Changeset.filter(expr(status == ^signer.status))
+    |> fence(type, signer)
     |> transition(type, signer)
     |> Ash.Changeset.before_action(&check_request(&1, type, context))
     |> Ash.Changeset.after_action(&follow(&1, &2, type, context))
   end
+
+  # A signer's own act is fenced on the status it read. The package's withdraw and
+  # sign-on-copy writes are fenced on the signer not having acted yet: another signer of the
+  # same request may view at the same moment a decline or a completing copy withdraws or
+  # signs them, and that must not fail the decline or the copy.
+  defp fence(changeset, type, _signer) when type in [:withdrawn, :signed_on_copy],
+    do: Ash.Changeset.filter(changeset, expr(status in ^Internal.open_signer_states()))
+
+  defp fence(changeset, _type, signer),
+    do: Ash.Changeset.filter(changeset, expr(status == ^signer.status))
 
   defp transition(changeset, :notified, _signer),
     do: changeset |> AshStateMachine.transition_state(:notified) |> stamp(:notified_at)
@@ -138,14 +148,20 @@ defmodule AshSignatures.Signer.Changes.Act do
       type == :signed ->
         standing = Internal.standing_sha256(request_resource, request.id, opts)
 
-        if standing == changeset.data.viewed_sha256 do
-          Ash.Changeset.force_change_attribute(changeset, :shown_sha256, standing)
-        else
-          invalid(
-            changeset,
-            "the documents changed since the signer viewed them (another signature was " <>
-              "stamped in): the signer must view them again before signing"
-          )
+        case changeset.data.viewed_sha256 do
+          ^standing ->
+            Ash.Changeset.force_change_attribute(changeset, :shown_sha256, standing)
+
+          # Viewed before `viewed_sha256` was recorded: what they were shown is not known.
+          nil ->
+            invalid(changeset, "the signer must view the documents again before signing")
+
+          _ ->
+            invalid(
+              changeset,
+              "the documents changed since the signer viewed them (another signature was " <>
+                "stamped in): the signer must view them again before signing"
+            )
         end
 
       true ->

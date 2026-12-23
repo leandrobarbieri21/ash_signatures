@@ -11,7 +11,7 @@ defmodule AshSignatures.RequestFieldsTest do
 
   import AshSignatures.Test.Fixtures
 
-  alias AshSignatures.Test.{Domain, Request}
+  alias AshSignatures.Test.{Domain, Request, SealedRequest}
 
   defp draft_with(attrs) do
     Domain.draft_request(
@@ -78,6 +78,27 @@ defmodule AshSignatures.RequestFieldsTest do
     test "is listed for the host to seal, and is sensitive" do
       assert AshSignatures.payload_fields(:request) == [:message]
       assert Ash.Resource.Info.attribute(Request, :message).sensitive?
+    end
+
+    test "is checked against the host's limit when the host seals it" do
+      # AshCloak replaces the attribute with an encrypted one and a `message` argument.
+      refute Ash.Resource.Info.attribute(SealedRequest, :message)
+      assert Ash.Resource.Info.action_input?(SealedRequest, :draft, :message)
+
+      draft = fn message ->
+        SealedRequest
+        |> Ash.Changeset.for_create(
+          :draft,
+          %{subject_type: "visit", subject_id: subject(), purpose: :execute, message: message},
+          authorize?: false
+        )
+        |> Ash.create()
+      end
+
+      assert {:ok, request} = draft.(String.duplicate("a", 500))
+      assert is_binary(request.encrypted_message)
+      assert {:error, error} = draft.(String.duplicate("a", 501))
+      assert Exception.message(error) =~ "at most 500"
     end
   end
 

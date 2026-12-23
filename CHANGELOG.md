@@ -18,6 +18,15 @@ Nothing has been released yet.
 
 Requires Elixir 1.20 or later.
 
+### Behaviour changes a host must act on:
+
+- `sign` is refused when the documents no longer stand as they did at the signer's last `view` (another signature
+  was stamped in after they looked, which parallel routing allows), or when that view recorded no `viewed_sha256`.
+  Call a signer's `view` before you read the versions to show them, and on this refusal show the documents again and
+  call `view` again. Add the `viewed_sha256` column with `mix ash.codegen`.
+- A signer in flight when you upgrade (one who viewed but had not signed) has no `viewed_sha256`, so their next
+  `sign` is refused with "view the documents again" until they view once more, with either routing.
+
 ### Features:
 
 - The request, request document, signer, signer event and completion fragments, with state machines for the request
@@ -60,12 +69,14 @@ Requires Elixir 1.20 or later.
   order, the request completes when all have signed, and the first decline or request for changes returns it and
   withdraws the others. Signers are still numbered 1, 2, 3 … with no gap. `send` refuses a parallel request on a data
   layer that cannot lock a row.
-- A signer's `view` records `viewed_sha256`, the documents as they stand, and `sign` is refused when they no longer
-  stand that way (another signature was stamped in after the signer looked): the signer views again first. A
-  signature's `shown_sha256` is therefore always what the signer was last shown. Hosts add the column with
-  `mix ash.codegen`. A signer who viewed before this change views again before signing.
-- Signing, declining, asking for changes and receiving a signed copy lock the request row first (when the data layer
-  can lock), so acts that arrive at the same moment are taken one after the other.
+- A signer's `view` records `viewed_sha256`, the documents as they stand. A signature's `shown_sha256` is always what
+  the signer was last shown (see the behaviour change below).
+- Signing, declining, asking for changes and receiving a signed copy lock the request row first with
+  `FOR NO KEY UPDATE` (when the data layer can lock), so acts that arrive at the same moment are taken one after the
+  other. The lock does not block a host's foreign keys to the request.
+- A decline, request for changes or completing signed copy no longer fails when another signer of the request views,
+  consents or is reminded at the same moment: the package's withdraw and sign-on-copy writes take a signer in any
+  state where they have not acted.
 - A signer act on a request that has ended is refused with an error naming the request's status.
 - A request's `message` to its signers: optional, set at `draft` or with `set_message` while it is a draft, at most
   `message_max_length` characters (a new `signature_request` option, 2000 by default). Providers read it from the

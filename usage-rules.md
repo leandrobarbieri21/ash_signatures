@@ -65,12 +65,13 @@ stamp does it), seals, timestamps, hosted providers.
     they sign in any order, the request completes when all have signed, and the first `decline` or
     `request_changes` returns it and withdraws the others. Number signers 1, 2, 3 … with no gap either way: in
     parallel it is the order you show them in. A parallel request needs a data layer that can lock a row
-    (AshPostgres can); `send` refuses one otherwise.
+    with `FOR NO KEY UPDATE` (AshPostgres can); `send` refuses one otherwise.
 16. Call a signer's `view` before you read the versions to show them. `view` records the documents as they stand
     (`viewed_sha256`), and `sign` is refused when they no longer stand that way: in parallel, another signer's
     signature was stamped in after this signer looked. Show the documents again and call `view` again; the signature
     is then over what the signer was last shown (`shown_sha256`), and the stamp goes on that exact version. With
-    sequential routing this never happens.
+    sequential routing the documents do not change under a signer, so the refusal comes only for a signer whose last
+    view has no `viewed_sha256` (one who viewed before the package recorded it, with either routing).
 17. A request's `message` is optional text to its signers, set at `draft` or with `set_message` while it is a draft,
     at most `message_max_length` characters (2000 unless you set it in `signature_request`; validate a shorter limit
     on your own resource if you need one). Put it in your invitation; a provider reads it as

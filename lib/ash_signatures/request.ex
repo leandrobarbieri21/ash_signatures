@@ -75,10 +75,12 @@ defmodule AshSignatures.Request do
   routing. The first `decline` or `request_changes` returns the request, and every signer who
   has not acted is withdrawn.
 
-  A parallel request needs a data layer that can lock a row (`{:lock, :for_update}`, as
+  A parallel request needs a data layer that can lock a row with `FOR NO KEY UPDATE` (as
   AshPostgres can): `send` refuses one otherwise. Signing, declining, asking for changes and
   receiving a signed copy lock the request row first, so two signers acting at once are
-  taken one after the other.
+  taken one after the other. The lock does not block a host's foreign keys to the request
+  (an event row referencing it, say). A decline or a completing copy withdraws or signs the
+  other signers whatever they did meanwhile short of acting (viewing, consenting).
 
   **What a signer was shown.** On a host that stamps signatures (`AshSignatures.Stamp`), a
   document changes each time someone signs, and in parallel another signer can sign between
@@ -88,8 +90,9 @@ defmodule AshSignatures.Request do
   other signature in them. So a signature's `shown_sha256` is always what the signer last
   viewed, the stamp goes on that exact version, and every version stamped part way through
   is one a later signer was shown (see "Signed copies"). With sequential routing the
-  documents cannot change between a signer's view and their signature, so the refusal never
-  happens there.
+  documents cannot change between a signer's view and their signature, so the refusal comes
+  only for a signer whose last view was recorded without `viewed_sha256` (one who viewed
+  before the package recorded it): they view again too.
 
   Call `view` before reading the versions to show. A signature landing in between then makes
   the signer view again; it never records a version they were not shown.
