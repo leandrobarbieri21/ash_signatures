@@ -11,7 +11,10 @@ defmodule AshSignatures.Test.Fixtures do
 
   def subject, do: "SYNTHETIC-visit-#{System.unique_integer([:positive])}"
 
-  @doc "A draft request on `subject` with one document and the given signer roles, in order."
+  @doc """
+  A draft request on `subject` with one document and the given signer roles, in order.
+  `routing:` is passed only when given, so the attribute's default is what most tests use.
+  """
   def draft(opts \\ []) do
     subject = Keyword.get_lazy(opts, :subject, &subject/0)
     source = Keyword.get_lazy(opts, :version, &version/0)
@@ -19,12 +22,15 @@ defmodule AshSignatures.Test.Fixtures do
 
     request =
       Domain.draft_request!(
-        %{
-          subject_type: Keyword.get(opts, :subject_type, "visit"),
-          subject_id: subject,
-          purpose: Keyword.get(opts, :purpose, :acknowledge),
-          expires_at: opts[:expires_at]
-        },
+        Map.merge(
+          %{
+            subject_type: Keyword.get(opts, :subject_type, "visit"),
+            subject_id: subject,
+            purpose: Keyword.get(opts, :purpose, :acknowledge),
+            expires_at: opts[:expires_at]
+          },
+          Map.new(Keyword.take(opts, [:routing]))
+        ),
         authorize?: false
       )
 

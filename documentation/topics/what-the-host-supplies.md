@@ -10,15 +10,16 @@ host.
 
 | The host supplies | Where |
 |---|---|
-| Base resource, data layer, table | each resource's `use` and data layer block |
+| Base resource, data layer, table | each resource's `use` and data layer block (a parallel request needs one that can lock a row) |
+| Routing: in order or all at once | `routing` when the request is drafted |
 | The sibling resources | `signature_request` on the request; `signatures` on the request document and signer |
 | Immutable document versions with `sha256` | the `document_version` resource |
 | Tenancy | the host's base resource; the package passes the tenant through every write |
 | Policies: who may send, recall, cancel, remind, and which person a signer row is | the host's resources |
 | How a signer is identified (an account, an email link) | the host's own attributes on the signer, and its policies |
 | Consent and authority wording, branding, locale | the host's signing surface |
-| Notifications (it is your turn, a reminder, signed by everyone) | a notifier on the host's resources |
-| Expiry and reminder timing | the host's triggers calling `expire` and `remind` |
+| Notifications (it is your turn, a reminder, signed by everyone) | a notifier on the host's resources; the request's `message` goes in the invitation |
+| Expiry and reminder timing | the host's triggers calling `expire` and `remind`; a reminder trigger skips a request whose `reminders_enabled` is off |
 | What happens to the subject on `completed` or `returned` | the host's own actions |
 | Erasure | the host seals `AshSignatures.payload_fields/1` under its scope (with `AshCloak`, for example); the event hash still covers them, and the event's `salt`, sealed with them, keeps the hash from confirming a guess at them once they are erased |
 | Retention of document versions | the host's retention rules |
@@ -33,11 +34,12 @@ host.
 An act a host authorizes has consequences the package writes itself, with the acting actor and tenant and
 `authorize?: false`:
 
-- a signer act records its event, and a signer whose turn it becomes gets a `notified` event (none for a provider
-  that tells no one, such as paper);
+- a signer act records its event, and a signer whose turn it becomes gets a `notified` event (every signer at `send`
+  with parallel routing; none for a provider that tells no one, such as paper);
 - a signature is stamped into each document when the host supplies a stamp, and the stamped version becomes how the
   document stands;
-- a signature moves the request to `partially_signed` (notifying the next signer) or `completed`;
+- a signature moves the request to `partially_signed` (notifying the next signer, with sequential routing) or
+  `completed`;
 - a decline or change request moves the request to `returned`;
 - a request that ends withdraws the signers who had not acted, each with an event;
 - a completion makes each document's last stamped version its signed result, writes the completion record and supersedes the subject's other open requests;

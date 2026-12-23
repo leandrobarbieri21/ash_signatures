@@ -9,7 +9,7 @@ defmodule AshSignatures.MixProject do
 
   @description """
   Signature requests for Ash: ask people to sign or acknowledge exact document versions,
-  in order, and keep an append-only record of who signed what.
+  in order or all at once, and keep an append-only record of who signed what.
   """
 
   def project do

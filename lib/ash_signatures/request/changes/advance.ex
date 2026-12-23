@@ -4,7 +4,8 @@
 defmodule AshSignatures.Request.Changes.Advance do
   @moduledoc """
   Moves a request on after a signer signs: `completed` when every signer has signed,
-  otherwise `partially_signed` with the next signer notified. On completion, each document's
+  otherwise `partially_signed` with the next signer notified. With `:parallel` routing every
+  signer was notified when the request was sent, so no one is notified here. On completion, each document's
   last stamped version (`AshSignatures.Stamp`) becomes its signed result before the
   completion record is written.
 
@@ -46,6 +47,8 @@ defmodule AshSignatures.Request.Changes.Advance do
     Complete.run(changeset.resource, request, opts)
     {:ok, request}
   end
+
+  defp follow(_changeset, %{routing: :parallel} = request, _context), do: {:ok, request}
 
   defp follow(changeset, request, context) do
     opts = Internal.opts(changeset, context)

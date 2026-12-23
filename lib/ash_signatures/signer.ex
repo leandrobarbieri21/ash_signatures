@@ -23,9 +23,10 @@ defmodule AshSignatures.Signer do
   `pending` until it is the signer's turn, then `notified`, `viewed`, and one of `signed`,
   `declined` or `changes_requested`. A signer who had not acted when the request ended is
   `withdrawn`, unless a signed copy completed it: a copy carries every signature the request
-  asked for, so a signer who had not signed is `signed` on it (`sign_on_copy`). Because only
-  the current signer is ever `notified` or `viewed`, the status is also what keeps signers in
-  order.
+  asked for, so a signer who had not signed is `signed` on it (`sign_on_copy`). With
+  sequential routing only the current signer is ever `notified` or `viewed`, so the status is
+  also what keeps signers in order. With parallel routing every signer is `notified` when the
+  request is sent, and each moves on their own.
 
   ## Actions
 
@@ -33,7 +34,9 @@ defmodule AshSignatures.Signer do
   address and user agent.
 
     * `add` (create): `request_id`, `role`, `order`, `name`, `email`, on a draft request only.
-    * `view`: the signer opened the documents.
+    * `view`: the signer opened the documents. Records `viewed_sha256`, the SHA-256 of the
+      documents as they stand (`AshSignatures.Digest.shown/1`), each time. A host calls it
+      before it reads the versions to show.
     * `consent`: the signer agreed to sign electronically. Needs `viewed`. The consent
       wording is the host's.
     * `sign`: needs `viewed` and consent. Takes what the signer typed, all optional here
@@ -43,13 +46,18 @@ defmodule AshSignatures.Signer do
       (`AshSignatures.Digest.shown/1` over each document as it stands: the source, or its
       last stamped version), stamps the signature into the documents when the host supplies
       an `AshSignatures.Stamp`, and moves the request on: the next signer is notified, or the
-      request completes.
-    * `decline`, `request_changes`: need a `reason`. The request is `returned`.
+      request completes. Refused when the documents no longer stand as they did at the
+      signer's last `view` (another signer of a parallel request signed in between): the
+      signer views again first, so `shown_sha256` is always what they were last shown. See
+      "Routing" in `AshSignatures.Request`.
+    * `decline`, `request_changes`: need a `reason`. The request is `returned`, with either
+      routing, and every signer who has not acted is withdrawn.
     * `remind`: records `reminded` and calls the provider's `remind`. No state change.
     * `record_send`: records `sent`, when the host's mailer accepted the signer's link for
       sending. `record_delivery`: records `delivered`, when it reports the link delivered.
       `record_bounce`: records `bounced`, when it reports the link could not be delivered.
-      No state change; only while it is the signer's turn.
+      No state change; only while it is the signer's turn (with parallel routing, from
+      `send` until the signer acts).
     * `notify`, `withdraw`, `sign_on_copy`: the package's own writes. `notify` records
       `notified`. `sign_on_copy` records the signer's `signed` event, route `:upload`, with the
       SHA-256 of the signed copy that completed the request.
@@ -176,6 +184,7 @@ defmodule AshSignatures.Signer do
 
     attribute :name, :string, public?: true, sensitive?: true
     attribute :email, :string, public?: true, sensitive?: true
+    attribute :viewed_sha256, :string, public?: true
     attribute :shown_sha256, :string, public?: true
     attribute :notified_at, :utc_datetime_usec, public?: true
     attribute :viewed_at, :utc_datetime_usec, public?: true

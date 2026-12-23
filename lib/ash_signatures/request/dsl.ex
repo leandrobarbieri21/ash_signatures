@@ -67,6 +67,13 @@ defmodule AshSignatures.Request.Dsl do
         record includes. Without it the record's `chain_head` is `nil`.
         """
       ],
+      message_max_length: [
+        type: :pos_integer,
+        default: 2000,
+        doc: """
+        The longest `message` a request may carry, in characters.
+        """
+      ],
       stamp: [
         type: {:behaviour, AshSignatures.Stamp},
         doc: """

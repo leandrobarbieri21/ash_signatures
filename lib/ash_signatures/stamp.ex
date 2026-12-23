@@ -13,7 +13,9 @@ defmodule AshSignatures.Stamp do
   document version and returns it. That version is the document **as it now stands**
   (`current_version_id`, `current_sha256` on the request document): the next signer is shown
   it, so the hash they sign over (`shown_sha256`) is the hash of the document with every
-  signature before theirs. When the last signer signs, the last stamped version becomes the
+  signature before theirs. With parallel routing a signer who viewed the document before
+  another signature was stamped in must view it again before signing (see "Routing" in
+  `AshSignatures.Request`), so this holds there too. When the last signer signs, the last stamped version becomes the
   document's signed result (`result_version_id`, `result_sha256`), which the completion
   record holds.
 

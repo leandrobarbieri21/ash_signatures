@@ -13,6 +13,7 @@ defmodule AshSignatures.Test.RecordingProvider do
   @impl true
   def create(context) do
     send(self(), {:provider, :create, context.request.id})
+    send(self(), {:provider, :create_context, context})
     {:ok, "recording:" <> to_string(context.request.id)}
   end
 

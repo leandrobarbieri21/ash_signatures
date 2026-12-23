@@ -37,6 +37,10 @@ defmodule AshSignatures.Request.Info do
   @spec chain_head(Ash.Resource.t()) :: module() | nil
   def chain_head(resource), do: opt(resource, :chain_head)
 
+  @doc "The longest `message` a request may carry, in characters."
+  @spec message_max_length(Ash.Resource.t()) :: pos_integer()
+  def message_max_length(resource), do: opt(resource, :message_max_length)
+
   @doc "The host's `AshSignatures.Stamp`, or `nil`."
   @spec stamp(Ash.Resource.t()) :: module() | nil
   def stamp(resource), do: opt(resource, :stamp)

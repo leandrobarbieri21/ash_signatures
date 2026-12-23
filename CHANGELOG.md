@@ -56,3 +56,21 @@ Requires Elixir 1.20 or later.
   completed request's stamped result arriving as a copy changes nothing.
 - A provider may say it tells no signer it is their turn (`notifies_signers?/0`, optional). `Providers.Upload` says
   so, and a paper request records no `notified` event.
+- Parallel routing: a request drafted with `routing: :parallel` notifies every signer at `send`. They sign in any
+  order, the request completes when all have signed, and the first decline or request for changes returns it and
+  withdraws the others. Signers are still numbered 1, 2, 3 … with no gap. `send` refuses a parallel request on a data
+  layer that cannot lock a row.
+- A signer's `view` records `viewed_sha256`, the documents as they stand, and `sign` is refused when they no longer
+  stand that way (another signature was stamped in after the signer looked): the signer views again first. A
+  signature's `shown_sha256` is therefore always what the signer was last shown. Hosts add the column with
+  `mix ash.codegen`. A signer who viewed before this change views again before signing.
+- Signing, declining, asking for changes and receiving a signed copy lock the request row first (when the data layer
+  can lock), so acts that arrive at the same moment are taken one after the other.
+- A signer act on a request that has ended is refused with an error naming the request's status.
+- A request's `message` to its signers: optional, set at `draft` or with `set_message` while it is a draft, at most
+  `message_max_length` characters (a new `signature_request` option, 2000 by default). Providers read it from the
+  request in their context. It is `sensitive?` and listed in `AshSignatures.payload_fields(:request)` for the host to
+  seal; it is not in the completion record.
+- A request's `reminders_enabled` switch (default `true`), set at `draft` or with `set_reminders` until the request
+  ends. It is for the host's own reminder trigger; the package does not read it, and a signer's `remind` works with
+  it off.

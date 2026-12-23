@@ -40,6 +40,32 @@ defmodule AshSignatures.Internal do
     |> Ash.read_one!()
   end
 
+  # The request, read with its row locked for the rest of the transaction when the data layer
+  # can lock (`{:lock, :for_update}`), so acts that move a request on are taken one at a time.
+  # Without that capability it is a plain read: only a sequential request, which has one
+  # signer acting at a time, can be sent on such a data layer.
+  def lock_request(request_resource, id, opts) do
+    query =
+      request_resource
+      |> Ash.Query.for_read(:read, %{}, opts)
+      |> Ash.Query.filter(id == ^id)
+
+    query = if can_lock?(request_resource), do: Ash.Query.lock(query, :for_update), else: query
+
+    Ash.read_one!(query)
+  end
+
+  def can_lock?(request_resource),
+    do: Ash.DataLayer.data_layer_can?(request_resource, {:lock, :for_update})
+
+  # One hash for the documents as they stand: each one's last stamped version, or its source.
+  def standing_sha256(request_resource, request_id, opts) do
+    request_resource
+    |> documents(request_id, opts)
+    |> Enum.map(&(&1.current_sha256 || &1.source_sha256))
+    |> AshSignatures.Digest.shown()
+  end
+
   def documents(request_resource, request_id, opts) do
     request_resource
     |> Info.request_document()

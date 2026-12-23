@@ -75,7 +75,7 @@
   "limits": [
     "A simple electronic signature only: no cryptographic seals, trusted timestamps or hosted e-signature providers.",
     "It does not draw into a PDF. Your `AshSignatures.Stamp` does, if you want that.",
-    "Signers act one at a time, in order. There is no parallel routing.",
+    "Signers act in order, or all at once. There are no signing groups (some at once, then the next).",
     "No signer account model: how a signer is identified is yours.",
     "It schedules nothing. You run `expire` and reminders from your own triggers, and send the messages.",
     "The fragments contain no policies. You supply data layer, tenancy, policies, consent wording and retention."

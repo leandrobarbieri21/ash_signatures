@@ -9,7 +9,7 @@ SPDX-License-Identifier: MIT
 
 Built: the request, request document, signer, signer event and completion fragments; their state machines; the
 provider behaviour with the in-platform and upload providers; first-copy completion with SHA-256 deduplication; the
-completion record; the stamp seam a host uses to put each in-platform signature into the documents; what a signer
+completion record; sequential and parallel routing; a request's message to its signers and its reminders switch; the stamp seam a host uses to put each in-platform signature into the documents; what a signer
 types when signing; the link events (`notified`, and `delivered` when the host reports it). Not built, and not planned
 until a second use needs it: a signer principal for people without an account, PDF stamping itself (the host's
 stamp does it), seals, timestamps, hosted providers.
@@ -31,7 +31,8 @@ stamp does it), seals, timestamps, hosted providers.
    automation principal reach a signer's `sign` action. `AshSignatures.person_acts/0` names the signer's own acts
    (`view`, `consent`, `sign`, `decline`, `request_changes`); admit only the person a signer row names to them.
 5. Never add an update or destroy action to the signer event or completion resources. They are append-only.
-6. Seal the fields in `AshSignatures.payload_fields/1` under your erasure scope. Everything else (hashes, roles,
+6. Seal the fields in `AshSignatures.payload_fields/1` (`:request`, `:signer`, `:signer_event`) under your erasure
+   scope. Everything else (hashes, roles,
    order, event types, times, the completion record) is kept. Cloaking them with `AshCloak` works, and so does a
    seal change of your own that drops each argument once it is encrypted: the event hash reads them as the event
    is recorded, before your changes run, so it still covers them. The list includes the signer event's `salt`: seal
@@ -59,3 +60,23 @@ stamp does it), seals, timestamps, hosted providers.
 14. A signed copy that completes a request signs each signer who had not acted on it (`sign_on_copy`, a `signed`
     event with route `:upload` and the copy's SHA-256), instead of withdrawing them. Grant `sign_on_copy` to nobody,
     as every other consequence.
+15. Choose the routing when you draft the request. `routing: :sequential` (the default) notifies the signer numbered
+    1 at `send` and each next one when the one before signs. `routing: :parallel` notifies every signer at `send`;
+    they sign in any order, the request completes when all have signed, and the first `decline` or
+    `request_changes` returns it and withdraws the others. Number signers 1, 2, 3 … with no gap either way: in
+    parallel it is the order you show them in. A parallel request needs a data layer that can lock a row
+    (AshPostgres can); `send` refuses one otherwise.
+16. Call a signer's `view` before you read the versions to show them. `view` records the documents as they stand
+    (`viewed_sha256`), and `sign` is refused when they no longer stand that way: in parallel, another signer's
+    signature was stamped in after this signer looked. Show the documents again and call `view` again; the signature
+    is then over what the signer was last shown (`shown_sha256`), and the stamp goes on that exact version. With
+    sequential routing this never happens.
+17. A request's `message` is optional text to its signers, set at `draft` or with `set_message` while it is a draft,
+    at most `message_max_length` characters (2000 unless you set it in `signature_request`; validate a shorter limit
+    on your own resource if you need one). Put it in your invitation; a provider reads it as
+    `context.request.message`. Seal it with the fields in `AshSignatures.payload_fields(:request)`, as you seal a
+    signer's name and email.
+18. `reminders_enabled` (default `true`, switched with `set_reminders` until the request ends) is for your own
+    reminder trigger to read. The package schedules nothing and does not read it, and a signer's `remind` works with
+    it off: a reminder sent by hand is a person's choice, the switch governs automatic ones. Who may call
+    `set_reminders` is your policy, as for `recall`.

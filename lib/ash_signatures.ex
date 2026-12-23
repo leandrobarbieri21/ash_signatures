@@ -5,10 +5,10 @@ defmodule AshSignatures do
   @moduledoc """
   Signature requests for Ash hosts.
 
-  A **request** asks people to sign or acknowledge exact document versions, in order. Each
-  **signer** acts on their own row, every act is an append-only **signer event**, and the
-  request ends in one **completion**: a canonical record of what was signed, by whom, over
-  which hashes, with its own hash.
+  A **request** asks people to sign or acknowledge exact document versions, in order or all
+  at once. Each **signer** acts on their own row, every act is an append-only **signer
+  event**, and the request ends in one **completion**: a canonical record of what was signed,
+  by whom, over which hashes, with its own hash.
 
   The package ships five Spark fragments, which a host includes on resources built from its
   own base resource:
@@ -29,7 +29,8 @@ defmodule AshSignatures do
   """
 
   @doc """
-  The attributes that hold a signer's personal data, by fragment. A host seals these under
+  The attributes that may hold personal data, by fragment: the request's message to its
+  signers, and the signer's own. A host seals these under
   its erasure scope. Everything else, hashes, roles, order, event types and times, is kept.
 
   A signer event's `salt` is not personal data, but it is listed with the event's personal
@@ -37,7 +38,8 @@ defmodule AshSignatures do
   (`AshSignatures.SignerEvent`), and once it is gone the hash no longer confirms a guess at
   the fields it covered.
   """
-  @spec payload_fields(:signer | :signer_event) :: [atom()]
+  @spec payload_fields(:request | :signer | :signer_event) :: [atom()]
+  def payload_fields(:request), do: [:message]
   def payload_fields(:signer), do: [:name, :email]
 
   def payload_fields(:signer_event),

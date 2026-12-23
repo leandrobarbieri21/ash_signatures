@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 
 <!-- package-card:overview:start -->
 
-Signature requests for Ash: ask people to sign or acknowledge exact document versions, in order, and keep an append-only record of who signed what.
+Signature requests for Ash: ask people to sign or acknowledge exact document versions, in order or all at once, and keep an append-only record of who signed what.
 
 - **Status:** early. Version 0.1.0, git only, nothing tagged.
 - **On the [spectrum](https://github.com/lukegalea/ash_enterprise/blob/main/docs/manifesto/08-models-observe-declarations-decide.md#the-spectrum):** a person or an open-ended model. A person signs; no model takes part. The package records the act through declared states and append-only events.
@@ -17,8 +17,8 @@ Signature requests for Ash: ask people to sign or acknowledge exact document ver
 
 ## The idea in thirty seconds
 
-A request asks people to sign or acknowledge exact document versions, in order. Each signer acts on their own row,
-every act is an append-only event with its own hash, and a completed request has one completion record whose hash
+A request asks people to sign or acknowledge exact document versions, in order or all at once. Each signer acts on
+their own row, every act is an append-only event with its own hash, and a completed request has one completion record whose hash
 covers what was signed, by whom, over which hashes.
 
 The package ships Spark fragments. You include them on resources built from your own base resource:
@@ -47,7 +47,8 @@ defmodule MyClinic.Consent.Signer do
 end
 ```
 
-Draft a request, add its documents and signers, send it, and let each signer `view`, `consent` and `sign` in turn.
+Draft a request, add its documents and signers, send it, and let each signer `view`, `consent` and `sign` in turn, or
+in any order when the request was drafted with `routing: :parallel`.
 A signed paper copy goes to the request's `receive_signed_copy`. See [usage-rules.md](usage-rules.md) and
 [what the host supplies](documentation/topics/what-the-host-supplies.md).
 
@@ -113,7 +114,7 @@ A worked example that CI runs: [`test/ash_signatures/in_platform_test.exs`](test
 
 - A simple electronic signature only: no cryptographic seals, trusted timestamps or hosted e-signature providers.
 - It does not draw into a PDF. Your `AshSignatures.Stamp` does, if you want that.
-- Signers act one at a time, in order. There is no parallel routing.
+- Signers act in order, or all at once. There are no signing groups (some at once, then the next).
 - No signer account model: how a signer is identified is yours.
 - It schedules nothing. You run `expire` and reminders from your own triggers, and send the messages.
 - The fragments contain no policies. You supply data layer, tenancy, policies, consent wording and retention.

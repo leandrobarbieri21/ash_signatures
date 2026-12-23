@@ -5,8 +5,12 @@ defmodule AshSignatures.Request.Changes.Send do
   @moduledoc """
   Sends a draft request: checks its documents and signers, fixes `documents_digest`, gets the
   provider's reference (`lookup` first, `create` only when there is none) and notifies the
-  first signer, unless the provider tells no one (`notifies_signers?/0` false, as for paper):
-  then every signer stays `pending` until a signed copy arrives.
+  first signer, or with `:parallel` routing every signer, unless the provider tells no one
+  (`notifies_signers?/0` false, as for paper): then every signer stays `pending` until a
+  signed copy arrives.
+
+  A `:parallel` request is refused on a data layer that cannot lock the request row: two of
+  its signers may act at once, and their acts are taken one at a time under that lock.
   """
 
   use Ash.Resource.Change
@@ -33,7 +37,7 @@ defmodule AshSignatures.Request.Changes.Send do
         changeset
         |> AshStateMachine.transition_state(:sent)
         |> Ash.Changeset.before_action(&prepare(&1, key, provider, context))
-        |> Ash.Changeset.after_action(&notify_first(&1, &2, provider, context))
+        |> Ash.Changeset.after_action(&notify(&1, &2, provider, context))
     end
   end
 
@@ -49,6 +53,9 @@ defmodule AshSignatures.Request.Changes.Send do
 
       signers == [] ->
         invalid(changeset, "a request needs at least one signer before it is sent")
+
+      request.routing == :parallel and not Internal.can_lock?(changeset.resource) ->
+        invalid(changeset, "parallel routing needs a data layer that can lock the request row")
 
       Enum.map(signers, & &1.order) != Enum.to_list(1..length(signers)) ->
         invalid(changeset, "signers must be numbered 1, 2, 3 … in order, with no gaps")
@@ -86,13 +93,13 @@ defmodule AshSignatures.Request.Changes.Send do
     end
   end
 
-  defp notify_first(changeset, request, provider, context) do
+  defp notify(changeset, request, provider, context) do
     if Internal.notifies_signers?(provider) do
       opts = Internal.opts(changeset, context)
 
       changeset.resource
       |> Internal.signers(request.id, opts)
-      |> Enum.filter(&(&1.order == 1))
+      |> Enum.filter(&(request.routing == :parallel or &1.order == 1))
       |> Enum.each(&(&1 |> Ash.Changeset.for_update(:notify, %{}, opts) |> Ash.update!()))
     end
 

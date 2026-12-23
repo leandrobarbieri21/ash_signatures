@@ -22,7 +22,10 @@ defmodule AshSignatures.Provider do
   provider's reconciliation makes after a webhook nudge.
   """
 
-  @typedoc "What every callback is given: the request, the actor and the tenant."
+  @typedoc """
+  What every callback is given: the request, the actor and the tenant. The request carries
+  its `message` to the signers, for a provider that sends the invitation.
+  """
   @type context :: %{request: Ash.Resource.record(), actor: term(), tenant: term()}
 
   @typedoc "The provider's reference for a request."

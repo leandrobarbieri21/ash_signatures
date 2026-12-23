@@ -5,6 +5,9 @@ defmodule AshSignatures.Request.Changes.ReceiveSignedCopy do
   @moduledoc """
   Records a signed copy that arrived as a document version. See "Signed copies" in
   `AshSignatures.Request`.
+
+  The request row is locked first (on a data layer that can lock), so a copy and a signer
+  signing in the platform at the same moment are taken one after the other.
   """
 
   use Ash.Resource.Change
@@ -24,7 +27,7 @@ defmodule AshSignatures.Request.Changes.ReceiveSignedCopy do
   defp receive_copy(changeset, context) do
     opts = Internal.opts(changeset, context)
     resource = changeset.resource
-    request = changeset.data
+    request = Internal.lock_request(resource, changeset.data.id, opts) || changeset.data
     version_id = Ash.Changeset.get_argument(changeset, :version_id)
     documents = Internal.documents(resource, request.id, opts)
 
@@ -51,7 +54,7 @@ defmodule AshSignatures.Request.Changes.ReceiveSignedCopy do
           opts
         )
 
-        maybe_complete(changeset, document, version_id, sha256, opts)
+        maybe_complete(changeset, request, document, version_id, sha256, opts)
       end
     else
       {:error, message} ->
@@ -152,8 +155,8 @@ defmodule AshSignatures.Request.Changes.ReceiveSignedCopy do
     |> Ash.exists?()
   end
 
-  defp maybe_complete(changeset, document, version_id, sha256, opts) do
-    open? = changeset.data.status in Internal.open_request_states()
+  defp maybe_complete(changeset, request, document, version_id, sha256, opts) do
+    open? = request.status in Internal.open_request_states()
 
     if open? and is_nil(document.result_sha256) do
       document
@@ -168,7 +171,7 @@ defmodule AshSignatures.Request.Changes.ReceiveSignedCopy do
     complete? =
       open? and
         changeset.resource
-        |> Internal.documents(changeset.data.id, opts)
+        |> Internal.documents(request.id, opts)
         |> Enum.all?(&is_binary(&1.result_sha256))
 
     if complete? do
