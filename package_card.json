@@ -65,6 +65,12 @@
       "evidence": "lib/ash_signatures/stamp.ex"
     }
   ],
+  "journeys": [
+    {
+      "title": "Acknowledge a policy",
+      "page": "https://github.com/lukegalea/ash_enterprise/blob/main/docs/journeys/en/acknowledge_a_policy.md"
+    }
+  ],
   "example": "test/ash_signatures/in_platform_test.exs",
   "limits": [
     "A simple electronic signature only: no cryptographic seals, trusted timestamps or hosted e-signature providers.",
